@@ -11,7 +11,7 @@ dotnet new console --name Verificar --no-restore
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
-static class Program {
+class Program {
 $methods
         }
         return file;

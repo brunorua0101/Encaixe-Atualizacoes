@@ -41,42 +41,6 @@ enum Distribution {
     }
 }
 
-struct DiskStore {
-    let directory: URL
-    var main: URL { directory.appendingPathComponent("oficina.json") }
-    var previous: URL { directory.appendingPathComponent("oficina-anterior.json") }
-    static let maxBytes = 16 * 1024 * 1024
-
-    static func checked(_ data: Data) throws -> Data {
-        guard data.count <= maxBytes,
-              let root = try JSONSerialization.jsonObject(with: data) as? [String:Any],
-              root["format"] as? String == "Encaixe", root["schema"] as? Int == 1,
-              root["data"] is [String:Any] else { throw CocoaError(.fileReadCorruptFile) }
-        return data
-    }
-    func read() throws -> Data? {
-        guard FileManager.default.fileExists(atPath: main.path) else { return nil }
-        return try Self.checked(Data(contentsOf:main))
-    }
-    func loadForVersion(_ version:String) throws -> Data? {
-        let marker=directory.appendingPathComponent("versao.txt")
-        let current=try read()
-        guard (try? String(contentsOf:marker,encoding:.utf8)) != version else{return current}
-        try FileManager.default.createDirectory(at:directory,withIntermediateDirectories:true)
-        if let current {
-            let url=directory.appendingPathComponent("antes-de-"+version+".json")
-            if !FileManager.default.fileExists(atPath:url.path) {try current.write(to:url,options:.atomic)}
-        }
-        try version.write(to:marker,atomically:true,encoding:.utf8)
-        return current
-    }
-    func store(_ text: String) throws {
-        let data = try Self.checked(Data(text.utf8))
-        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        if let old = try read() { try old.write(to: previous, options:.atomic) }
-        try data.write(to:main,options:.atomic)
-    }
-}
 let (file,_)=try await Distribution.fetch(install:false)
 print(file)
 let (data,response)=try await URLSession.shared.data(from:URL(string:Distribution.releases+"latest/download/mac.json")!)
